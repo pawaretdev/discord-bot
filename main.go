@@ -82,7 +82,7 @@ func mustEnv(key string) string {
 	return value
 }
 
-// levelWriter sends ERROR lines to stderr and the rest to stdout, because Railway marks every stderr line as an error.
+// levelWriter sends ERROR lines to stderr and the rest to stdout, because log viewers often mark every stderr line as an error.
 type levelWriter struct{ out, err io.Writer }
 
 func (w levelWriter) Write(p []byte) (int, error) {
