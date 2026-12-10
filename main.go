@@ -2,6 +2,8 @@
 package main
 
 import (
+	"bytes"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -15,6 +17,8 @@ import (
 )
 
 func main() {
+	log.SetOutput(levelWriter{out: os.Stdout, err: os.Stderr})
+
 	token := mustEnv("DISCORD_BOT_TOKEN")
 	appID := mustEnv("DISCORD_APPLICATION_ID")
 
@@ -29,7 +33,7 @@ func main() {
 
 	session, err := discordgo.New("Bot " + token)
 	if err != nil {
-		log.Fatalf("create session: %v", err)
+		log.Fatalf("ERROR create session: %v", err)
 	}
 	session.Identify.Intents = discordgo.IntentsGuilds
 
@@ -41,7 +45,7 @@ func main() {
 	session.AddHandler(bot.onInteraction)
 
 	if err := session.Open(); err != nil {
-		log.Fatalf("open gateway: %v", err)
+		log.Fatalf("ERROR open gateway: %v", err)
 	}
 	defer session.Close()
 
@@ -73,7 +77,17 @@ func registerCommands(s *discordgo.Session, appID, guildID string) {
 func mustEnv(key string) string {
 	value := os.Getenv(key)
 	if value == "" {
-		log.Fatalf("missing required environment variable %s", key)
+		log.Fatalf("ERROR missing required environment variable %s", key)
 	}
 	return value
+}
+
+// levelWriter sends ERROR lines to stderr and the rest to stdout, because Railway marks every stderr line as an error.
+type levelWriter struct{ out, err io.Writer }
+
+func (w levelWriter) Write(p []byte) (int, error) {
+	if bytes.Contains(p, []byte(" ERROR ")) {
+		return w.err.Write(p)
+	}
+	return w.out.Write(p)
 }
